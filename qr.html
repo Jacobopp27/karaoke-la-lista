@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es" data-titulo="QR de mesas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>La Lista · QR de mesas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Gochi+Hand&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="toldo" aria-hidden="true"></div>
+<header class="hd">
+  <div><h1 id="nom">La Lista</h1><div class="sub">códigos QR de las mesas</div></div>
+  <nav class="ver" aria-label="Pantallas"><a href="dj.html">Panel del DJ</a></nav>
+</header>
+
+<main>
+<section id="pinS" class="pinbox" hidden>
+  <form class="ficha" id="fPin" autocomplete="off">
+    <div class="top"><div><div class="k">QR de mesas</div><div class="mesaN">PIN</div></div></div>
+    <label class="lab" for="pin">PIN del DJ</label>
+    <input id="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" autocomplete="current-password" required>
+    <div class="row" style="margin-top:12px"><button id="bPin" type="submit">Ver los QR</button></div>
+    <div class="msg" id="pinMsg" role="status"></div>
+  </form>
+</section>
+
+<section id="panel" hidden>
+  <div class="qrbar noprint">
+    <button id="bPrint" type="button">Imprimir</button>
+    <span class="note">Seis por hoja. Cada QR lleva a su mesa; si uno se pierde, genera uno nuevo y el viejo deja de servir.</span>
+  </div>
+  <div class="msg noprint" id="qMsg" role="status"></div>
+  <div class="qrgrid" id="grid"></div>
+</section>
+</main>
+
+<script src="assets/qrcode.min.js"></script>
+<script src="assets/api.js"></script>
+<script>
+{
+const {api,esc,estado,setNombre}=LL;
+const $=s=>document.querySelector(s);
+const K='ll-pin';
+let pin=null, mesas=[], armed=null, armTimer=null, nombre='La Lista';
+
+function setMsg(t,err){const m=$('#qMsg');m.textContent=t||'';m.classList.toggle('err',!!err)}
+function showPin(msg,err){
+  try{sessionStorage.removeItem(K)}catch(e){}
+  pin=null;$('#panel').hidden=true;$('#pinS').hidden=false;
+  $('#pinMsg').textContent=msg||'';$('#pinMsg').classList.toggle('err',!!err);$('#pin').focus();
+}
+function drawCard(m,el){
+  el.innerHTML=`<div class="loc">${esc(nombre)}</div><div class="qr"></div><div class="mn">Mesa ${esc(m.num)}</div><div class="tx">Escanéame para pedir tu canción</div><button type="button" class="noprint${armed===m.num?' arm':''}" data-num="${esc(m.num)}">${armed===m.num?'¿Seguro? Se invalida el QR viejo':'Nuevo QR'}</button>`;
+  const box=el.querySelector('.qr');
+  try{
+    if(typeof QRCode==='undefined')throw new Error('sin librería');
+    new QRCode(box,{text:location.origin+'/?m='+m.token,width:180,height:180,correctLevel:QRCode.CorrectLevel.M});
+  }catch(e){box.innerHTML='<span class="note" style="color:#7a1d0f;line-height:1.3">No se pudo cargar el generador de QR. Revisa la conexión y recarga.</span>'}
+}
+function drawAll(){
+  const g=$('#grid');g.innerHTML='';
+  for(const m of mesas){const c=document.createElement('div');c.className='qcard';c.dataset.num=m.num;g.appendChild(c);drawCard(m,c)}
+}
+async function cargar(){
+  try{
+    const [r,s]=await Promise.all([api('dj_mesas',{pin}),estado().catch(()=>null)]);
+    if(s&&s.nombre){nombre=s.nombre;setNombre(nombre)}
+    mesas=r.mesas||[];
+    $('#pinS').hidden=true;$('#panel').hidden=false;setMsg('');drawAll();
+  }catch(e){
+    if(e.status===401)return showPin('PIN incorrecto. Prueba otra vez.',true);
+    if(pin&&!$('#panel').hidden)return setMsg(e.message,true);
+    $('#pinS').hidden=false;$('#pinMsg').textContent=e.message;$('#pinMsg').classList.add('err');
+  }
+}
+$('#fPin').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=$('#pin').value.trim(),b=$('#bPin');
+  if(!/^\d{4,8}$/.test(v)){$('#pinMsg').textContent='El PIN son de 4 a 8 números.';$('#pinMsg').classList.add('err');return}
+  b.disabled=true;b.textContent='Entrando…';
+  try{await api('dj_login',{pin:v});pin=v;try{sessionStorage.setItem(K,v)}catch(x){}await cargar()}
+  catch(er){$('#pinMsg').textContent=er.message;$('#pinMsg').classList.add('err')}
+  b.disabled=false;b.textContent='Ver los QR';
+});
+$('#bPrint').addEventListener('click',()=>window.print());
+$('#grid').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-num]');if(!b)return;
+  const num=+b.dataset.num,card=b.closest('.qcard');
+  if(armed!==num){armed=num;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed=null;const m=mesas.find(x=>x.num===num);if(m)drawCard(m,card)},4000);drawCard(mesas.find(x=>x.num===num),card);return}
+  armed=null;clearTimeout(armTimer);b.disabled=true;
+  try{
+    await api('dj_nuevo_token',{pin,num});
+    const r=await api('dj_mesas',{pin});mesas=r.mesas||mesas;
+    setMsg(`Mesa ${num}: QR nuevo listo. Imprime esa tarjeta otra vez.`,false);
+  }catch(er){if(er.status===401)return showPin('PIN incorrecto. Prueba otra vez.',true);setMsg(er.message,true)}
+  const m=mesas.find(x=>x.num===num);if(m)drawCard(m,card);
+});
+
+try{pin=sessionStorage.getItem(K)}catch(e){}
+if(pin)cargar();else{$('#pinS').hidden=false;$('#pin').focus()}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es" data-titulo="DJ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>La Lista · DJ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Gochi+Hand&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="toldo" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="hoja">
+    <path d="M10 140 C 40 90, 80 40, 140 12" stroke="#2f8a4f" stroke-width="4" fill="none"/>
+    <g fill="#3fa461"><path d="M30 112 C 10 95, 8 70, 14 52 C 30 70, 38 92, 30 112Z"/><path d="M52 86 C 34 66, 34 42, 44 24 C 58 44, 62 66, 52 86Z"/><path d="M78 60 C 64 42, 66 20, 80 6 C 92 26, 92 46, 78 60Z"/>
+    <path d="M36 108 C 56 112, 80 106, 96 92 C 74 88, 52 94, 36 108Z" fill="#2f8a4f"/><path d="M60 80 C 82 84, 104 76, 118 60 C 96 58, 74 66, 60 80Z" fill="#2f8a4f"/><path d="M86 52 C 106 54, 126 44, 136 28 C 116 28, 98 38, 86 52Z" fill="#2f8a4f"/></g>
+  </g></defs></svg>
+
+<header class="hd">
+  <svg class="leaf l" viewBox="0 0 150 150" aria-hidden="true"><use href="#hoja"/></svg>
+  <svg class="leaf r" viewBox="0 0 150 150" aria-hidden="true"><use href="#hoja"/></svg>
+  <div><h1 id="nom">La Lista</h1><div class="sub">panel del DJ</div></div>
+  <nav class="ver" id="djNav" aria-label="Pantallas" hidden>
+    <a href="tv.html" target="_blank" rel="noopener">Pantalla (TV)</a>
+    <a href="qr.html" target="_blank" rel="noopener">QR de mesas</a>
+  </nav>
+</header>
+
+<main>
+<!-- PIN -->
+<section id="pinS" class="pinbox">
+  <form class="ficha" id="fPin" autocomplete="off">
+    <div class="top"><div><div class="k">Panel del DJ</div><div class="mesaN">PIN</div></div></div>
+    <label class="lab" for="pin">PIN del DJ</label>
+    <input id="pin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" autocomplete="current-password" required>
+    <p class="note" style="color:#3b3520">Si es la primera vez, el PIN que escribas será el del DJ: crea uno de 4 a 8 números.</p>
+    <div class="row" style="margin-top:12px"><button id="bPin" type="submit">Entrar</button></div>
+    <div class="msg" id="pinMsg" role="status"></div>
+  </form>
+</section>
+
+<!-- PANEL -->
+<section id="panel" hidden>
+  <div class="aviso" id="dMsg" role="status" hidden></div>
+  <div class="cols">
+    <div class="stack">
+      <div class="ahora" id="dNow"></div>
+      <div><h2>Quieren adelantar</h2><div id="dReq"></div></div>
+      <div><h2>Cuentas de la noche</h2>
+        <table><thead><tr><th>Mesa</th><th class="n">Adelantos</th><th class="n">A la cuenta</th></tr></thead><tbody id="dCta"></tbody></table>
+        <p style="margin:14px 0 0">Recogido esta noche <span class="total" id="dTot"></span></p>
+        <p class="note">Van <b id="dPlayed">0</b> canciones cantadas.</p>
+        <button class="ln" id="bReset" data-a="reset">Empezar noche nueva</button>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="hoja"><h2>La lista</h2><ol id="dQ"></ol></div>
+      <div>
+        <h2>Ajustes</h2>
+        <form class="pide aj" id="fAj" autocomplete="off">
+          <label for="aNom">Nombre del local</label><input id="aNom" maxlength="40" required>
+          <div class="two">
+            <div><label for="aPre">Precio por puesto ($)</label><input id="aPre" type="number" inputmode="numeric" min="0" max="100000" step="100" required></div>
+            <div><label for="aMes">Número de mesas</label><input id="aMes" type="number" inputmode="numeric" min="1" max="60" step="1" required></div>
+          </div>
+          <label for="aPin">Cambiar PIN (déjalo vacío para no cambiarlo)</label><input id="aPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="4 a 8 números">
+          <div style="margin-top:14px"><button type="submit" id="bAj">Guardar ajustes</button></div>
+        </form>
+        <p style="margin-top:18px"><button class="ln" id="bSalir" type="button">Salir</button></p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="assets/api.js"></script>
+<script>
+{
+const {api,esc,pesos,poll,setNombre,ytUrl}=LL;
+const $=s=>document.querySelector(s);
+const K='ll-pin';
+let pin=null, D=null, P=null, busy=false, armed=null, armTimer=null, dirty=false, flashT=null;
+
+function flash(t,err,ms){
+  const a=$('#dMsg');clearTimeout(flashT);
+  a.textContent=t||'';a.hidden=!t;a.classList.toggle('err',!!err);
+  if(t&&ms)flashT=setTimeout(()=>{a.hidden=true},ms);
+}
+function showPin(msg,err){
+  if(P){P.stop();P=null}
+  try{sessionStorage.removeItem(K)}catch(e){}
+  pin=null;D=null;
+  $('#panel').hidden=true;$('#djNav').hidden=true;$('#pinS').hidden=false;
+  $('#pin').value='';$('#pinMsg').textContent=msg||'';$('#pinMsg').classList.toggle('err',!!err);
+  $('#pin').focus();
+}
+function showPanel(){
+  $('#pinS').hidden=true;$('#panel').hidden=false;$('#djNav').hidden=false;
+  dirty=false;
+  P=poll({get:v=>api('dj_estado',{pin,v}),render,ms:2000,onAuth:()=>showPin('PIN incorrecto. Prueba otra vez.',true)});
+}
+
+// llamada DJ: agrega el PIN, maneja 401 y errores
+async function dj(a,body,okMsg){
+  if(busy)return null;
+  busy=true;$('#panel').classList.add('busy');
+  try{
+    const r=await api(a,Object.assign({pin},body||{}));
+    flash(okMsg||'',false,okMsg?4000:0);
+    if(!okMsg)flash('');
+    return r;
+  }catch(e){
+    if(e.status===401){showPin('PIN incorrecto. Prueba otra vez.',true);return null}
+    flash(e.message,true,7000);return null;
+  }finally{busy=false;$('#panel').classList.remove('busy');if(P)P.refresh()}
+}
+
+// login
+$('#fPin').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=$('#pin').value.trim(),b=$('#bPin');
+  if(!/^\d{4,8}$/.test(v)){$('#pinMsg').textContent='El PIN son de 4 a 8 números.';$('#pinMsg').classList.add('err');return}
+  b.disabled=true;b.textContent='Entrando…';$('#pinMsg').textContent='';
+  try{
+    const r=await api('dj_login',{pin:v});
+    pin=v;try{sessionStorage.setItem(K,v)}catch(x){}
+    showPanel();
+    if(r.creado)flash('PIN creado. No lo olvides.',false,10000);
+  }catch(er){
+    $('#pinMsg').textContent=er.message;$('#pinMsg').classList.add('err');
+  }
+  b.disabled=false;b.textContent='Entrar';
+});
+$('#bSalir').addEventListener('click',()=>showPin('Saliste del panel.',false));
+
+function nowHTML(){
+  const n=D.ahora;
+  if(!n)return `<div class="k">Ahora canta</div><div class="song">Nadie todavía</div>${D.cola.length?'<div class="row"><button data-a="next">Llamar al primero</button></div>':''}`;
+  return `<div class="k">Ahora canta</div><div class="song">${esc(n.titulo)}</div><div class="who">${esc(n.artista)} · Mesa ${esc(n.mesa)}</div>`+
+   `<div class="row"><a class="yt" href="${esc(ytUrl(n))}" target="_blank" rel="noopener">Buscar en YouTube</a><button data-a="next">Terminó, siguiente</button><button class="ln" data-a="noshow">No apareció</button></div>`;
+}
+function line(x,i){
+  const a=armed==='q'+x.id;
+  return `<li><span class="n">${i+1}.</span><span><span class="t">${esc(x.titulo)}</span> <span class="a">— ${esc(x.artista||'')}</span></span><span class="m">M${esc(x.mesa)}<button class="x${a?' arm':''}" data-a="del" data-id="${x.id}" aria-label="Quitar de la lista">${a?'¿Seguro?':'quitar'}</button></span></li>`;
+}
+function draw(){
+  if(!D)return;
+  setNombre(D.nombre);
+  $('#dNow').innerHTML=nowHTML();
+  const done=(D.hechas||[]).map(x=>`<li class="done"><span class="n">✓</span><span><span class="t">${esc(x.titulo)}</span></span><span class="m">M${esc(x.mesa)}</span></li>`).join('');
+  const now=D.ahora?`<li class="canta"><span class="n">▸</span><span><span class="t">${esc(D.ahora.titulo)}</span> <span class="a">— cantando</span></span><span class="m">M${esc(D.ahora.mesa)}</span></li>`:'';
+  $('#dQ').innerHTML=done+now+(D.cola.map(line).join('')||'<li><span></span><span>La lista está vacía.</span><span></span></li>');
+  $('#dReq').innerHTML=(D.reqs&&D.reqs.length)?D.reqs.map(r=>`<div class="req"><b>Mesa ${esc(r.mesa)}</b> quiere subir <b>${esc(r.titulo)}</b> del ${r.desde+1} al ${r.hasta+1}<div class="note">Se le cargan ${pesos(r.precio)} a la cuenta</div><div class="row"><button data-a="ok" data-id="${r.id}">Aprobar</button><button class="ln" data-a="no" data-id="${r.id}">No</button></div></div>`).join(''):'<p class="note">Nadie ha pedido adelantar.</p>';
+  $('#dCta').innerHTML=(D.cuentas&&D.cuentas.length)?D.cuentas.map(c=>`<tr><td>Mesa ${esc(c.mesa)}</td><td class="n">${esc(c.n)}</td><td class="n">${pesos(c.total)}</td></tr>`).join(''):'<tr><td colspan="3" class="note">Todavía nadie ha pagado por adelantar.</td></tr>';
+  $('#dTot').textContent=pesos(D.total);
+  $('#dPlayed').textContent=D.cantadas==null?0:D.cantadas;
+  const rs=$('#bReset');rs.textContent=armed==='reset'?'¿Seguro? Toca otra vez y se cierra la noche':'Empezar noche nueva';rs.classList.toggle('arm',armed==='reset');
+}
+function render(d){
+  D=d;draw();
+  if(!dirty&&!$('#fAj').contains(document.activeElement)){
+    $('#aNom').value=d.nombre||'';$('#aPre').value=d.precio!=null?d.precio:'';$('#aMes').value=d.numMesas!=null?d.numMesas:'';
+  }
+}
+$('#fAj').addEventListener('input',()=>{dirty=true});
+$('#fAj').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const body={nombre:$('#aNom').value.trim(),precio:Number($('#aPre').value),numMesas:Number($('#aMes').value)};
+  const np=$('#aPin').value.trim();
+  if(np){if(!/^\d{4,8}$/.test(np))return flash('El PIN nuevo debe tener de 4 a 8 números.',true,7000);body.nuevoPin=np}
+  const r=await dj('dj_ajustes',body,'Ajustes guardados.');
+  if(r){
+    if(np){pin=np;try{sessionStorage.setItem(K,np)}catch(x){}}
+    $('#aPin').value='';dirty=false;if(P)P.redraw();
+  }
+});
+
+function disarm(){armed=null;clearTimeout(armTimer)}
+function arm(k){armed=k;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed=null;draw()},4000);draw()}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,id=+b.dataset.id;
+  if(a==='del'){
+    if(armed!=='q'+id)return arm('q'+id);
+    disarm();draw();return dj('dj_quitar',{id},'Canción quitada.');
+  }
+  if(a==='reset'){
+    if(armed!=='reset')return arm('reset');
+    disarm();draw();const r=await dj('dj_nueva_noche',{},'Noche nueva lista.');if(r&&P)P.redraw();return;
+  }
+  if(a==='next')return dj('dj_siguiente');
+  if(a==='noshow')return dj('dj_no_aparecio');
+  if(a==='ok')return dj('dj_aprobar',{id},'Adelanto aprobado.');
+  if(a==='no')return dj('dj_rechazar',{id},'Adelanto rechazado.');
+});
+
+// arranque: PIN guardado en la sesión
+try{pin=sessionStorage.getItem(K)}catch(e){}
+if(pin){showPanel()}else{$('#pin').focus()}
+}
+</script>
+</body>
+</html>

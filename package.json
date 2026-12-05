@@ -1,0 +1,13 @@
+{
+  "name": "la-lista-karaoke",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "La Lista: turnos de karaoke con QR por mesa",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "pg": "^8.11.0" }
+}

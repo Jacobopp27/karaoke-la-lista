@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es" data-titulo="Karaoke">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Lista · Karaoke</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Gochi+Hand&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="toldo" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="hoja">
+    <path d="M10 140 C 40 90, 80 40, 140 12" stroke="#2f8a4f" stroke-width="4" fill="none"/>
+    <g fill="#3fa461"><path d="M30 112 C 10 95, 8 70, 14 52 C 30 70, 38 92, 30 112Z"/><path d="M52 86 C 34 66, 34 42, 44 24 C 58 44, 62 66, 52 86Z"/><path d="M78 60 C 64 42, 66 20, 80 6 C 92 26, 92 46, 78 60Z"/>
+    <path d="M36 108 C 56 112, 80 106, 96 92 C 74 88, 52 94, 36 108Z" fill="#2f8a4f"/><path d="M60 80 C 82 84, 104 76, 118 60 C 96 58, 74 66, 60 80Z" fill="#2f8a4f"/><path d="M86 52 C 106 54, 126 44, 136 28 C 116 28, 98 38, 86 52Z" fill="#2f8a4f"/></g>
+  </g></defs></svg>
+
+<header class="hd">
+  <svg class="leaf l" viewBox="0 0 150 150" aria-hidden="true"><use href="#hoja"/></svg>
+  <svg class="leaf r" viewBox="0 0 150 150" aria-hidden="true"><use href="#hoja"/></svg>
+  <div><h1 id="nom">La Lista</h1><div class="sub">karaoke · pide tu canción desde la mesa</div></div>
+</header>
+
+<main>
+<section class="cols">
+  <div class="stack">
+    <div class="ficha" id="ficha"><div class="k">Ficha de turno</div><p>Cargando…</p></div>
+    <form class="pide" id="fAdd" hidden>
+      <h2>¿Qué vas a cantar?</h2>
+      <label for="tit">Canción</label><input id="tit" required maxlength="80" placeholder="Tusa" autocomplete="off">
+      <label for="art">Artista</label><input id="art" maxlength="60" placeholder="Karol G" autocomplete="off">
+      <div style="margin-top:16px"><button id="bAdd" type="submit">Anotarme en la lista</button></div>
+      <div class="msg" id="addMsg" role="status"></div>
+      <p class="note" id="regla">Las mesas se van turnando, así nadie se adueña del micrófono.</p>
+    </form>
+  </div>
+  <div class="stack">
+    <div class="ahora" id="cNow"></div>
+    <div class="hoja"><h2>La lista</h2><ol id="cQ"></ol></div>
+  </div>
+</section>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="ficha">
+    <h2 id="shT">Adelantar</h2>
+    <div id="shSong"></div>
+    <div class="step">
+      <button id="shUp" aria-label="Subir un puesto más">▲</button>
+      <div><div class="k">Pasar al puesto</div><div class="price" id="shPos"></div></div>
+      <button id="shDn" aria-label="Bajar un puesto">▼</button>
+    </div>
+    <div style="text-align:center"><div class="k" id="shSkip"></div><div class="price" id="shPrice"></div></div>
+    <p class="note" id="shRule" style="color:#3b3520"></p>
+    <div class="msg" id="shMsg" role="status"></div>
+    <div class="row"><button class="ln" id="shNo" type="button">Mejor no</button><button class="co" id="shYes" type="button">Pedirle al DJ</button></div>
+  </div>
+</div>
+
+<script src="assets/api.js"></script>
+<script>
+{
+const {api,estado,esc,pesos,espera,minDestino,poll,setNombre}=LL;
+const $=s=>document.querySelector(s);
+const K='ll-mesa';
+let token=null, D=null, sending=false, armed=null, armTimer=null, sheetId=null, sheetTarget=0, badToken=false, P;
+
+// token de la mesa: ?m= -> localStorage, y limpiar la URL
+try{
+  const m=new URLSearchParams(location.search).get('m');
+  if(m){localStorage.setItem(K,m);history.replaceState(null,'',location.pathname+location.hash)}
+  token=localStorage.getItem(K)||null;
+}catch(e){}
+
+function setMsg(t,err){const m=$('#addMsg');m.textContent=t||'';m.classList.toggle('err',!!err)}
+const mia=x=>D&&D.mesa!=null&&x.mesa===D.mesa;
+const idxPos=id=>D.cola.findIndex(x=>x.id===id);
+
+function nowHTML(){
+  const n=D.ahora;
+  if(!n)return `<div class="k">Ahora canta</div><div class="song">Nadie todavía</div>`;
+  const yo=mia(n);
+  return `<div class="k">${yo?'¡Te toca a vos!':'Ahora canta'}</div><div class="song">${esc(n.titulo)}</div><div class="who">${esc(n.artista)} · Mesa ${esc(n.mesa)}</div>`;
+}
+function line(x,i){
+  const mine=mia(x);
+  let right=`M${esc(x.mesa)}`;
+  if(mine){
+    if((D.esperandoDJ||[]).includes(x.id))right+=`<span class="tag">esperando al DJ</span>`;
+    else if(i>D.bloqueadas&&minDestino(D.cola,i,D.bloqueadas,D.maxSaltos)<i)right+=`<br><button data-a="adel" data-id="${x.id}">Adelantar</button>`;
+    right+=`<br><button class="x${armed===x.id?' arm':''}" data-a="sacar" data-id="${x.id}">${armed===x.id?'¿Seguro? Otra vez':'Sacar'}</button>`;
+  }
+  const sub=i<D.bloqueadas?' · ya casi':` · ≈${espera(i,!!D.ahora,D.minPorCancion)} min`;
+  return `<li class="${mine?'mine':''}"><span class="n">${i+1}.</span><span><span class="t">${esc(x.titulo)}</span> <span class="a">— ${esc(x.artista||'')}${sub}</span></span><span class="m">${right}</span></li>`;
+}
+function hojaHTML(){
+  const done=(D.hechas||[]).map(x=>`<li class="done"><span class="n">✓</span><span><span class="t">${esc(x.titulo)}</span></span><span class="m">M${esc(x.mesa)}</span></li>`).join('');
+  const now=D.ahora?`<li class="canta"><span class="n">▸</span><span><span class="t">${esc(D.ahora.titulo)}</span> <span class="a">— cantando</span></span><span class="m">M${esc(D.ahora.mesa)}</span></li>`:'';
+  const q=D.cola.map(line).join('');
+  return done+now+(q||'<li><span></span><span>Nadie más anotado. ¡Anímate!</span><span></span></li>');
+}
+function draw(){
+  if(!D)return;
+  setNombre(D.nombre);
+  const max=D.maxPend||5;
+  $('#cNow').innerHTML=nowHTML();
+  $('#cQ').innerHTML=hojaHTML();
+  const fi=$('#ficha'), form=$('#fAdd');
+  if(D.mesa==null){
+    form.hidden=true;
+    fi.innerHTML=`<div class="top"><div><div class="k">Ficha de turno</div><div class="mesaN">Sin mesa</div></div></div><p>${badToken?'Este QR no es válido. Pídele al DJ uno nuevo.':'Escanea el QR de tu mesa para pedir canción.'}</p>`;
+    return;
+  }
+  form.hidden=false;
+  const idx=D.cola.findIndex(mia), p=D.cola.filter(mia).length;
+  const mic=D.ahora&&mia(D.ahora);
+  fi.innerHTML=`<div class="top"><div><div class="k">Ficha de turno</div><div class="mesaN">Mesa ${esc(D.mesa)}</div></div></div>`+
+    (mic?`<div class="v">¡Al micrófono!</div><p>Tu mesa está cantando ahora.</p>`:
+     idx<0?'<p>Todavía no tienen canciones en la lista. Anótense abajo.</p>':
+     `<div class="nums"><div><div class="k">Tu turno</div><div class="v">#${idx+1}</div></div><div><div class="k">Te faltan más o menos</div><div class="v">${espera(idx,!!D.ahora,D.minPorCancion)} min</div></div></div>`)+
+    (idx>=0||mic?`<p>${p} de ${max} canciones esperando</p>`:'');
+  $('#regla').textContent=`Cada mesa puede tener hasta ${max} canciones esperando. Las mesas se van turnando, así nadie se adueña del micrófono.`;
+  lock();
+  if(sheetId!=null)drawSheet();
+}
+function lock(){
+  const full=D&&D.mesa!=null&&D.cola.filter(mia).length>=(D.maxPend||5);
+  for(const el of $('#fAdd').querySelectorAll('input,button'))el.disabled=sending||(full&&el.id==='bAdd');
+  $('#bAdd').textContent=sending?'Anotando…':full?`Ya tienen ${D.maxPend||5} esperando`:'Anotarme en la lista';
+}
+
+function render(d){
+  D=d;
+  if(token&&d.mesa==null){badToken=true;try{localStorage.removeItem(K)}catch(e){}token=null}
+  draw();
+}
+
+$('#fAdd').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(sending)return;
+  const titulo=$('#tit').value.trim(),artista=$('#art').value.trim();
+  if(!titulo)return;
+  sending=true;lock();setMsg('');
+  try{
+    const r=await api('pedir',{m:token,titulo,artista});
+    $('#tit').value='';$('#art').value='';
+    const i=(r.pos||1)-1;
+    const w=espera(i,D&&!!D.ahora,D&&D.minPorCancion);
+    setMsg((i===0&&!(D&&D.ahora)?'Anotada en el puesto 1. Estás de primeros.':`Anotada en el puesto ${r.pos}. Te faltan unos ${w} min.`)+(r.duplicada?' Ojo: esa canción ya está en la lista.':''),false);
+  }catch(er){setMsg(er.message,true)}
+  sending=false;lock();P.refresh();
+});
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,id=+b.dataset.id;
+  if(a==='adel')return openSheet(id);
+  if(a==='sacar'){
+    if(armed!==id){armed=id;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed=null;draw()},4000);draw();return}
+    armed=null;clearTimeout(armTimer);draw();
+    try{await api('cancelar',{m:token,id});setMsg('Listo, la sacamos de la lista.',false)}
+    catch(er){setMsg(er.message,true)}
+    P.refresh();
+  }
+});
+
+// hoja para adelantar
+function bounds(){
+  const i=idxPos(sheetId);if(i<0)return null;
+  return {i,min:minDestino(D.cola,i,D.bloqueadas,D.maxSaltos)};
+}
+function openSheet(id){
+  sheetId=id;const b=bounds();if(!b||b.min>=b.i){sheetId=null;return}
+  sheetTarget=Math.max(b.min,b.i-1);$('#shMsg').textContent='';
+  $('#sheet').classList.add('on');drawSheet();$('#shUp').focus();
+}
+function drawSheet(){
+  const b=bounds();if(!b||b.min>=b.i)return closeSheet();
+  sheetTarget=Math.max(b.min,Math.min(sheetTarget,b.i-1));
+  const s=D.cola[b.i],n=b.i-sheetTarget;
+  $('#shSong').innerHTML=`<b>${esc(s.titulo)}</b> va en el puesto ${b.i+1}`;
+  $('#shPos').textContent=sheetTarget+1;
+  $('#shSkip').textContent=`Te saltas ${n} canci${n===1?'ón':'ones'} · ${pesos(D.precio)} cada una`;
+  $('#shPrice').textContent=pesos(n*D.precio);
+  $('#shRule').textContent=`Lo más arriba que puedes llegar es el puesto ${b.min+1}: las ${D.bloqueadas} que siguen ya están avisadas y a ninguna canción la pueden saltar más de ${D.maxSaltos} veces. Se carga a la cuenta de tu mesa cuando el DJ lo apruebe.`;
+  $('#shUp').disabled=sheetTarget<=b.min;$('#shDn').disabled=sheetTarget>=b.i-1;
+}
+function closeSheet(){$('#sheet').classList.remove('on');sheetId=null}
+$('#shUp').addEventListener('click',()=>{sheetTarget--;drawSheet()});
+$('#shDn').addEventListener('click',()=>{sheetTarget++;drawSheet()});
+$('#shNo').addEventListener('click',closeSheet);
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#shYes').addEventListener('click',async()=>{
+  if(sheetId==null)return;
+  const yes=$('#shYes');yes.disabled=true;yes.textContent='Enviando…';$('#shMsg').textContent='';
+  try{
+    const r=await api('adelantar',{m:token,id:sheetId,hasta:sheetTarget});
+    closeSheet();
+    setMsg(`Listo, se lo pasamos al DJ (${pesos(r.precio)}). Cuando lo apruebe, tu canción sube.`,false);
+    P.refresh();
+  }catch(er){$('#shMsg').textContent=er.message;$('#shMsg').classList.add('err')}
+  yes.disabled=false;yes.textContent='Pedirle al DJ';
+});
+
+P=poll({get:v=>estado({m:token,v}),render,ms:3000});
+}
+</script>
+</body>
+</html>
