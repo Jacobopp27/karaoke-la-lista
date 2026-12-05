@@ -40,6 +40,6 @@ Opcional: en Vercel → Settings → Environment Variables puedes crear `DJ_PIN`
 ## Para programadores
 - Sin framework: HTML/CSS/JS estáticos + una función serverless (`api/k.js`) + Postgres (`pg`).
 - Las tablas se crean solas en la primera petición.
-- Local: `DATABASE_URL=postgres://... npm start` → http://localhost:3000
+- Local: `DATABASE_URL=postgres://... npm run dev` → http://localhost:3000
 - Pruebas: `DATABASE_URL=postgres://... npm test` (32 pruebas: lógica de la cola y API completa).
 - Especificación completa en `SPEC.md`.

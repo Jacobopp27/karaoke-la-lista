@@ -3,9 +3,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import handler from './api/k.js';
+import handler from '../api/k.js';
 
-const RAIZ = path.dirname(fileURLToPath(import.meta.url));
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RAIZ_REAL = fs.realpathSync(RAIZ);
 
 const MIME = {
@@ -15,7 +15,7 @@ const MIME = {
   '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
 };
 // Carpetas y archivos de la raíz que nunca se sirven.
-const PROHIBIDAS = new Set(['lib', 'test', 'node_modules', 'api']);
+const PROHIBIDAS = new Set(['lib', 'test', 'node_modules', 'api', 'dev']);
 const ARCHIVOS_PROHIBIDOS = new Set(['server.js', 'package.json', 'package-lock.json', 'vercel.json']);
 
 function texto(res, status, msg) {
@@ -67,7 +67,7 @@ export function crearServidor() {
   });
 }
 
-// Arranca solo si se ejecuta directamente (node server.js)
+// Servidor solo para desarrollo local (en Vercel no se usa). Arranca si se ejecuta directo: node dev/servidor.js
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const puerto = process.env.PORT || 3000;
   crearServidor().listen(puerto, () => console.log(`La Lista en http://localhost:${puerto}`));

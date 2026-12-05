@@ -5,7 +5,7 @@
   "type": "module",
   "description": "La Lista: turnos de karaoke con QR por mesa",
   "scripts": {
-    "start": "node server.js",
+    "dev": "node dev/servidor.js",
     "test": "node --test"
   },
   "engines": { "node": ">=18" },

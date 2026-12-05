@@ -1,9 +1,9 @@
-// Tests de integración: levantan server.js en un puerto libre y usan Postgres local.
+// Tests de integración: levantan dev/servidor.js en un puerto libre y usan Postgres local.
 import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.DATABASE_URL ||= 'postgres://postgres@localhost:5433/postgres';
 delete process.env.DJ_PIN;
-const { crearServidor } = await import('../server.js');
+const { crearServidor } = await import('../dev/servidor.js');
 const { getPool, cerrar, migrar } = await import('../lib/db.js');
 
 let srv, base, tokens;
@@ -339,8 +339,8 @@ test('cuerpo grande (>10 KB) se rechaza y JSON inválido da 400', async () => {
 test('server: estáticos seguros', async () => {
   const get = async p => (await fetch(base + p)).status;
   for (const p of ['/lib/db.js', '/test/api.test.js', '/node_modules/pg/package.json', '/api/k.js',
-    '/package.json', '/server.js', '/vercel.json', '/../package.json', '/%2e%2e/package.json',
-    '/assets/../server.js', '/%2e%2e%2fserver.js', '/SPEC.md', '/.git/config']) {
+    '/package.json', '/dev/servidor.js', '/vercel.json', '/../package.json', '/%2e%2e/package.json',
+    '/assets/../dev/servidor.js', '/%2e%2e%2fdev/servidor.js', '/SPEC.md', '/.git/config']) {
     assert.ok([400, 404].includes(await get(p)), p);
   }
   const r = await fetch(base + '/');
