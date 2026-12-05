@@ -31,11 +31,12 @@ function estado(params){
 
 // aviso discreto de red
 let offEl=null;
-function offline(on){
+function offline(on,msg){
   if(!offEl){
     offEl=document.createElement('div');offEl.className='offline';offEl.setAttribute('role','status');
-    offEl.textContent='Sin conexión, reintentando…';offEl.hidden=true;document.body.appendChild(offEl);
+    offEl.hidden=true;document.body.appendChild(offEl);
   }
+  if(on)offEl.textContent=msg||'Sin conexión, reintentando…';
   offEl.hidden=!on;
 }
 
@@ -54,7 +55,8 @@ function poll(o){
       if(!stopped&&!d.same){v=d.v;o.render(d)}
     }catch(e){
       if(e.status===401&&o.onAuth){stopped=true;busy=false;offline(false);o.onAuth(e);return}
-      offline(true);
+      // sin respuesta = red del celular; 5xx = problema del servidor (p. ej. base de datos sin conectar)
+      offline(true,e.status>=500?'El servidor tuvo un problema, reintentando…':'Sin conexión, reintentando…');
     }
     busy=false;
     if(stopped)return;
