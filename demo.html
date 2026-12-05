@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Tropical · Propuesta de karaoke</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Gochi+Hand&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rumba de barrio, cálida y sin pose; habla como el DJ, no como una app
+   IDEA: el papel de turnos escrito a mano, con su tachón, pegado bajo el toldo de rayas del bar
+   PICTURE: la hoja de la lista (letra a mano, renglones, canciones tachadas) y un toldo con hojas de palma
+   COLOUR and TYPE: verde selva de fondo, coral de toldo, amarillo sol, papel; Shrikhand de rótulo, Gochi Hand en la lista, Archivo para lo demás
+   LAYOUT: toldo arriba, rótulo, luego hoja + ficha de turno; una columna en celular, dos en pantalla ancha */
+:root{color-scheme:dark;--bg:#0f3a2b;--bg2:#0b2e22;--ink:#fff8e7;--mute:#b9d3c3;--coral:#ff5b45;--sun:#ffcd3c;--paper:#fdf6e3;--pen:#24324d;--rule:#a9c9dc;--dark:#14130f}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.rot{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+.toldo{height:40px;background:repeating-linear-gradient(90deg,var(--coral) 0 34px,var(--paper) 34px 68px);position:relative;z-index:2}
+.toldo::after{content:"";position:absolute;left:0;right:0;top:100%;height:17px;background:radial-gradient(circle at 17px 0,var(--coral) 16.5px,#0000 17px) 0 0/68px 17px repeat-x,radial-gradient(circle at 17px 0,var(--paper) 16.5px,#0000 17px) 34px 0/68px 17px repeat-x}
+.hd{position:relative;padding:34px max(5vw,16px) 8px;max-width:1180px;margin:0 auto;display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.hd h1{font-size:clamp(40px,9vw,64px);color:var(--sun);transform:rotate(-3deg);text-shadow:3px 3px 0 var(--coral);margin-right:auto}
+.hd .sub{font-weight:600;color:var(--mute);font-size:15px}
+.leaf{position:absolute;pointer-events:none;width:150px;height:150px;top:22px;z-index:0;opacity:.9}
+.leaf.l{left:-60px;transform:rotate(-20deg)}.leaf.r{right:-50px;transform:scaleX(-1) rotate(-25deg)}
+.hd>:not(.leaf){position:relative;z-index:1}
+nav.ver{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+nav.ver a{color:var(--ink);text-decoration:none;padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;font-weight:800;border-bottom:3px solid transparent}
+nav.ver a[aria-current=page]{border-color:var(--sun);color:var(--sun)}
+main{max-width:1180px;margin:0 auto;padding:10px max(5vw,16px) 50px;position:relative;z-index:1}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;align-items:start}
+@media(min-width:880px){.cols{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}}
+.stack{display:grid;gap:22px}
+h2{font-size:26px;color:var(--sun);margin-bottom:10px}
+.note{color:var(--mute);font-size:14px}
+/* ficha de turno */
+.ficha{background:var(--sun);color:var(--dark);padding:18px 26px;-webkit-mask:radial-gradient(circle at 0 50%,#0000 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 13px,#000 14px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 50%,#0000 13px,#000 14px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 13px,#000 14px) right/51% 100% no-repeat}
+.ficha .top{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px dashed #14130f55;padding-bottom:10px;margin-bottom:10px}
+.ficha .mesaN{white-space:nowrap;font-family:Shrikhand,Georgia,serif;font-size:30px;line-height:1}
+.ficha select{font:inherit;font-weight:800;font-size:16px;background:transparent;border:2px solid var(--dark);color:var(--dark);padding:8px 10px;min-height:44px;border-radius:4px}
+.ficha .nums{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-end}
+.ficha .k{font-size:13px;font-weight:800}
+.ficha .v{font-family:Shrikhand,Georgia,serif;font-size:clamp(34px,8vw,46px);line-height:1}
+.ficha p{margin:6px 0 0;font-weight:600}
+/* formulario */
+form.pide label{display:block;font-weight:800;font-size:14px;margin:12px 0 4px}
+form.pide input{width:100%;font:inherit;font-size:17px;color:var(--ink);background:var(--bg2);border:0;border-bottom:3px solid var(--mute);padding:12px 4px;min-height:48px;border-radius:0}
+form.pide input:focus{border-color:var(--sun);outline:none}
+button{font:inherit;font-weight:800;font-size:16px;border:0;border-radius:4px;padding:12px 18px;min-height:46px;cursor:pointer;background:var(--sun);color:var(--dark)}
+button.co{background:var(--coral);color:#fff}
+button.ln{background:transparent;color:inherit;border:2px solid currentColor}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.msg{margin-top:10px;font-weight:700;min-height:1.5em;color:var(--sun)}.msg.err{color:#ffb4a6}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+/* ahora canta */
+.ahora{background:var(--coral);color:#fff;padding:18px 20px;position:relative}
+.ahora .k{font-weight:800;font-size:14px;color:#ffe3dc}
+.ahora .song{font-family:Shrikhand,Georgia,serif;font-size:clamp(26px,5.5vw,40px);line-height:1.08;margin:4px 0 6px;overflow-wrap:anywhere}
+.ahora .who{font-weight:700}
+.ahora .row{margin-top:14px}
+.ahora a.yt{background:#fff;color:var(--coral);font-weight:800;text-decoration:none;padding:12px 16px;border-radius:4px;min-height:46px;display:inline-flex;align-items:center}
+.ahora button.ln{color:#fff}
+/* la hoja */
+.hoja{background:var(--paper);color:var(--pen);padding:30px 16px 22px 14px;position:relative;transform:rotate(.5deg);box-shadow:0 2px 0 #0002,6px 10px 0 #0003;background-image:linear-gradient(90deg,#0000 50px,#f1a1a1 50px 52px,#0000 52px)}
+.hoja::before{content:"";position:absolute;top:-12px;left:50%;width:110px;height:28px;margin-left:-55px;background:#fff6;border:1px solid #fff8;transform:rotate(-3deg)}
+.hoja h2{color:var(--pen);font-size:24px;margin:0 0 6px 42px}
+.hoja ol{list-style:none;margin:0;padding:0;font-family:"Gochi Hand",cursive;font-size:21px;line-height:1.25}
+.hoja li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--rule);padding:8px 0}
+.hoja li .n{text-align:right;color:#c0574a}
+.hoja li .t{overflow-wrap:anywhere}
+.hoja li .a{font-size:17px;opacity:.75}
+.hoja li .m{font-family:Archivo,sans-serif;font-size:13px;font-weight:800;white-space:nowrap;text-align:right}
+.hoja li.mine .t{background:linear-gradient(#0000 55%,#ffe45c 55% 92%,#0000 92%)}
+.hoja li.done{opacity:.55}
+.hoja li.done .t{text-decoration:line-through;text-decoration-color:#d9402e;text-decoration-thickness:3px}
+.hoja li.canta .t{color:#c0392b}
+.hoja .tag{font-family:Archivo,sans-serif;font-size:12px;font-weight:800;color:#2f7a55;display:block}
+.hoja button{font-size:13px;padding:6px 10px;min-height:38px;margin-top:4px;background:var(--pen);color:var(--paper)}
+.hoja button.x{background:transparent;color:#c0574a;border:2px solid #c0574a;margin-left:6px}
+/* DJ */
+.req{background:var(--bg2);border-left:5px solid var(--sun);padding:12px 14px;margin-bottom:10px}
+.req .row{margin-top:10px}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 4px;border-bottom:1px solid #ffffff22;text-align:left}th{font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.total{font-family:Shrikhand,Georgia,serif;font-size:34px;color:var(--sun)}
+/* TV */
+.tv{display:grid;gap:26px}
+.tv .ahora{padding:clamp(22px,4vw,48px);text-align:center}
+.tv .ahora .song{font-size:clamp(34px,7vw,80px)}
+.tv .ahora .who{font-size:clamp(18px,2.6vw,28px)}
+.tv .sig{font-family:Shrikhand,Georgia,serif;font-size:clamp(22px,4vw,40px);color:var(--sun);text-align:center;transform:rotate(-1.5deg)}
+.tv .hoja ol{font-size:clamp(20px,2.6vw,30px)}
+.scan{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
+.scan svg{width:104px;height:104px;flex:none;background:#fff;padding:6px}
+/* hoja para adelantar */
+.sheet{position:fixed;inset:0;background:#06140fcc;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.sheet.on{display:flex}
+.sheet .ficha{width:min(500px,100%);padding:22px 28px}
+.sheet h2{color:var(--dark);font-size:28px}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center;text-align:center;margin:14px 0}
+.step button{background:var(--dark);color:var(--sun);font-size:22px;padding:0}
+.price{font-family:Shrikhand,Georgia,serif;font-size:40px;line-height:1}
+.demo{font-size:13px;color:var(--mute);text-align:center;margin-top:30px}
+[hidden]{display:none!important}
+@media(max-width:600px){.leaf{width:110px;height:110px;top:30px}.leaf.l{left:-50px}.leaf.r{right:-44px}.hd{padding-top:40px}.hoja{transform:none}}
+@media(prefers-reduced-motion:no-preference){.ahora .k::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:7px;animation:p 1s steps(2) infinite}@keyframes p{50%{opacity:0}}}
+</style>
+</head>
+<body>
+<div class="toldo" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="hoja">
+    <path d="M10 140 C 40 90, 80 40, 140 12" stroke="#2f8a4f" stroke-width="4" fill="none"/>
+    <g fill="#3fa461"><path d="M30 112 C 10 95, 8 70, 14 52 C 30 70, 38 92, 30 112Z"/><path d="M52 86 C 34 66, 34 42, 44 24 C 58 44, 62 66, 52 86Z"/><path d="M78 60 C 64 42, 66 20, 80 6 C 92 26, 92 46, 78 60Z"/>
+    <path d="M36 108 C 56 112, 80 106, 96 92 C 74 88, 52 94, 36 108Z" fill="#2f8a4f"/><path d="M60 80 C 82 84, 104 76, 118 60 C 96 58, 74 66, 60 80Z" fill="#2f8a4f"/><path d="M86 52 C 106 54, 126 44, 136 28 C 116 28, 98 38, 86 52Z" fill="#2f8a4f"/></g>
+  </g></defs></svg>
+
+<header class="hd">
+  <svg class="leaf l" viewBox="0 0 150 150" aria-hidden="true"><use href="#hoja"/></svg>
+  <svg class="leaf r" viewBox="0 0 150 150" aria-hidden="true"><use href="#hoja"/></svg>
+  <div><h1>La Tropical</h1><div class="sub">karaoke · pide tu canción desde la mesa</div></div>
+  <nav class="ver" aria-label="Pantallas">Ver como: <a href="#cliente" data-v="cliente">Mesa</a><a href="#dj" data-v="dj">DJ</a><a href="#tv" data-v="tv">Pantalla</a></nav>
+</header>
+
+<main>
+<section id="v-cliente" class="cols">
+  <div class="stack">
+    <div class="ficha">
+      <div class="top"><div><div class="k">Ficha de turno</div><div class="mesaN" id="mesaN">Mesa 5</div></div>
+        <label class="k" style="display:grid;gap:4px">Probar otra mesa<select id="mesa"></select></label></div>
+      <div id="miStatus"></div>
+    </div>
+    <form class="pide" id="fAdd">
+      <h2>¿Qué vas a cantar?</h2>
+      <label for="tit">Canción</label><input id="tit" required maxlength="80" placeholder="Tusa" autocomplete="off">
+      <label for="art">Artista</label><input id="art" maxlength="60" placeholder="Karol G" autocomplete="off">
+      <div style="margin-top:16px"><button id="bAdd" type="submit">Anotarme en la lista</button></div>
+      <div class="msg" id="addMsg" role="status"></div>
+      <p class="note">Cada mesa puede tener hasta 5 canciones esperando. Las mesas se van turnando, así nadie se adueña del micrófono.</p>
+    </form>
+  </div>
+  <div class="stack">
+    <div class="ahora" id="cNow"></div>
+    <div class="hoja"><h2>La lista</h2><ol id="cQ"></ol></div>
+  </div>
+</section>
+
+<section id="v-dj" class="cols" hidden>
+  <div class="stack">
+    <div class="ahora" id="dNow"></div>
+    <div><h2>Quieren adelantar</h2><div id="dReq"></div></div>
+    <div><h2>Cuentas de la noche</h2>
+      <table><thead><tr><th>Mesa</th><th class="n">Adelantos</th><th class="n">A la cuenta</th></tr></thead><tbody id="dCta"></tbody></table>
+      <p style="margin:14px 0 0">Recogido esta noche <span class="total" id="dTot"></span></p>
+      <p class="note">Van <b id="dPlayed">0</b> canciones cantadas.</p>
+      <button class="ln" id="bReset" style="color:var(--ink)">Empezar noche nueva</button>
+    </div>
+  </div>
+  <div class="hoja"><h2>La lista</h2><ol id="dQ"></ol></div>
+</section>
+
+<section id="v-tv" class="tv" hidden>
+  <div class="ahora" id="tNow"></div>
+  <div class="sig" id="tNext"></div>
+  <div class="hoja"><h2>Lo que sigue</h2><ol id="tQ"></ol></div>
+  <div class="scan">
+    <svg viewBox="0 0 21 21" aria-hidden="true"><g fill="#14130f" id="qrg"></g></svg>
+    <div><div class="rot" style="font-size:clamp(22px,3vw,32px);color:var(--sun)">Escanea el QR de tu mesa</div><div class="note">Pide tu canción, mira cuánto te falta y adelántala por $2.000 por puesto.</div></div>
+  </div>
+</section>
+
+<p class="demo">Propuesta para La Tropical. Demo con canciones de ejemplo; lo que hagas se guarda solo en este celular.</p>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="ficha">
+    <h2 id="shT">Adelantar</h2>
+    <div id="shSong"></div>
+    <div class="step">
+      <button id="shUp" aria-label="Subir un puesto más">▲</button>
+      <div><div class="k">Pasar al puesto</div><div class="price" id="shPos"></div></div>
+      <button id="shDn" aria-label="Bajar un puesto">▼</button>
+    </div>
+    <div style="text-align:center"><div class="k" id="shSkip"></div><div class="price" id="shPrice"></div></div>
+    <p class="note" id="shRule" style="color:#3b3520"></p>
+    <div class="row"><button class="ln" id="shNo" type="button">Mejor no</button><button class="co" id="shYes" type="button">Pedirle al DJ</button></div>
+  </div>
+</div>
+
+<script>
+{
+const PRECIO=2000, MAXPEND=5, LOCK=2, MAXSKIP=3, MIN_X_CANCION=5, MESAS=12, KEY='karaoke-tropical-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pesos=n=>'$'+n.toLocaleString('es-CO');
+let S, mesa=5, sheetSong=null, sheetTarget=0;
+
+function fresh(){
+  const s={now:null,queue:[],played:0,done:[],reqs:[],cta:{},seq:1};
+  const seed=[[4,'Amores como el nuestro','Jerry Rivera'],[7,'Te robaré','Prince Royce'],[3,'Rata de dos patas','Paquita la del Barrio'],[5,'Tusa','Karol G'],[1,'Vivir mi vida','Marc Anthony'],[8,'La bilirrubina','Juan Luis Guerra'],[3,'Cómo te voy a olvidar','Los Ángeles Azules'],[5,'Bonito','Jarabe de Palo'],[2,'Amor eterno','Rocío Dúrcal'],[1,"Hips Don't Lie",'Shakira'],[6,'Me gustas tú','Manu Chao']];
+  seed.forEach(([m,t,a])=>insertFair(s,mk(s,m,t,a)));
+  s.done=s.queue.splice(0,2);s.played=2;
+  s.now=s.queue.shift();
+  return s;
+}
+function mk(s,m,t,a){return{id:s.seq++,mesa:m,titulo:t,artista:a,skipped:0,noShow:0}}
+// Turnos intercalados: la canción k-ésima de una mesa entra después de la última canción de "ronda" <= k
+function insertFair(s,song){
+  const cnt={};let at=0;
+  const r=s.queue.filter(x=>x.mesa===song.mesa).length+1;
+  s.queue.forEach((x,i)=>{cnt[x.mesa]=(cnt[x.mesa]||0)+1;if(cnt[x.mesa]<=r)at=i+1});
+  s.queue.splice(at,0,song);
+}
+function load(){try{const r=localStorage.getItem(KEY);S=r?JSON.parse(r):fresh()}catch(e){S=fresh()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+function espera(i){return (S.now?2:0)+i*MIN_X_CANCION}
+function pend(m){return S.queue.filter(x=>x.mesa===m).length}
+function minTarget(i){let t=i;while(t-1>=LOCK&&S.queue[t-1].skipped<MAXSKIP)t--;return t}
+function hasReq(id){return S.reqs.some(r=>r.songId===id)}
+function finish(n){if(!n)return;S.played++;S.done.push(n);S.done=S.done.slice(-3)}
+
+function nowHTML(dj,tv){
+  const n=S.now;
+  if(!n)return `<div class="k">Ahora canta</div><div class="song">Nadie todavía</div>${dj&&S.queue.length?'<div class="row"><button data-a="next">Llamar al primero</button></div>':''}`;
+  const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(n.titulo+' '+n.artista+' karaoke');
+  const yo=!dj&&!tv&&n.mesa===mesa;
+  return `<div class="k">${yo?'¡Te toca a vos!':'Ahora canta'}</div><div class="song">${esc(n.titulo)}</div><div class="who">${esc(n.artista)} · Mesa ${n.mesa}</div>`+
+   (dj?`<div class="row"><a class="yt" href="${yt}" target="_blank" rel="noopener">Buscar en YouTube</a><button data-a="next">Terminó, siguiente</button><button class="ln" data-a="noshow">No apareció</button></div>`:'');
+}
+function line(x,i,mode){
+  const mine=mode==='c'&&x.mesa===mesa;
+  let right=`M${x.mesa}`;
+  if(mine){
+    if(hasReq(x.id))right+=`<span class="tag">esperando al DJ</span>`;
+    else if(i>LOCK&&minTarget(i)<i)right+=`<br><button data-a="adel" data-id="${x.id}">Adelantar</button>`;
+  }
+  if(mode==='d')right+=`<button class="x" data-a="del" data-id="${x.id}" aria-label="Quitar de la lista">quitar</button>`;
+  const sub=mode==='t'?'':(i<LOCK?' · ya casi':` · ≈${espera(i)} min`);
+  return `<li class="${mine?'mine':''}"><span class="n">${i+1}.</span><span><span class="t">${esc(x.titulo)}</span> <span class="a">— ${esc(x.artista)}${sub}</span></span><span class="m">${right}</span></li>`;
+}
+function hojaHTML(mode,max){
+  const done=mode==='t'?'':S.done.map(x=>`<li class="done"><span class="n">✓</span><span><span class="t">${esc(x.titulo)}</span></span><span class="m">M${x.mesa}</span></li>`).join('');
+  const now=S.now&&mode!=='t'?`<li class="canta"><span class="n">▸</span><span><span class="t">${esc(S.now.titulo)}</span> <span class="a">— cantando</span></span><span class="m">M${S.now.mesa}</span></li>`:'';
+  const q=S.queue.slice(0,max||99).map((x,i)=>line(x,i,mode)).join('');
+  return done+now+(q||'<li><span></span><span>Nadie más anotado. ¡Anímate!</span><span></span></li>');
+}
+
+function render(){
+  const v=(location.hash||'#cliente').slice(1);const view=['cliente','dj','tv'].includes(v)?v:'cliente';
+  for(const a of document.querySelectorAll('nav.ver a'))a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  for(const k of ['cliente','dj','tv'])$('#v-'+k).hidden=k!==view;
+  // Mesa
+  $('#mesaN').textContent='Mesa '+mesa;
+  $('#cNow').innerHTML=nowHTML(false,false);
+  $('#cQ').innerHTML=hojaHTML('c');
+  const idx=S.queue.findIndex(x=>x.mesa===mesa), p=pend(mesa);
+  $('#miStatus').innerHTML=S.now&&S.now.mesa===mesa?'<div class="v">¡Al micrófono!</div><p>Tu mesa está cantando ahora.</p>':
+    idx<0?'<p>Todavía no tienen canciones en la lista. Anótense abajo.</p>':
+    `<div class="nums"><div><div class="k">Tu turno</div><div class="v">#${idx+1}</div></div><div><div class="k">Te faltan más o menos</div><div class="v">${espera(idx)} min</div></div></div><p>${p} de ${MAXPEND} canciones esperando</p>`;
+  $('#bAdd').disabled=p>=MAXPEND;
+  if(p>=MAXPEND)setMsg('Ya tienen 5 canciones esperando. Cuando suene una, pueden pedir otra.',true);
+  // DJ
+  $('#dNow').innerHTML=nowHTML(true,false);
+  $('#dQ').innerHTML=hojaHTML('d');
+  $('#dReq').innerHTML=S.reqs.length?S.reqs.map(r=>{const s=S.queue.find(x=>x.id===r.songId);return s?`<div class="req"><b>Mesa ${r.mesa}</b> quiere subir <b>${esc(s.titulo)}</b> del ${r.from+1} al ${r.to+1}<div class="note">Se le cargan ${pesos(r.price)} a la cuenta</div><div class="row"><button data-a="ok" data-id="${r.id}">Aprobar</button><button class="ln" style="color:var(--ink)" data-a="no" data-id="${r.id}">No</button></div></div>`:''}).join(''):'<p class="note">Nadie ha pedido adelantar.</p>';
+  const ms=Object.keys(S.cta).map(Number).sort((a,b)=>a-b);
+  $('#dCta').innerHTML=ms.length?ms.map(m=>`<tr><td>Mesa ${m}</td><td class="n">${S.cta[m].n}</td><td class="n">${pesos(S.cta[m].total)}</td></tr>`).join(''):'<tr><td colspan="3" class="note">Todavía nadie ha pagado por adelantar.</td></tr>';
+  $('#dTot').textContent=pesos(ms.reduce((a,m)=>a+S.cta[m].total,0));
+  $('#dPlayed').textContent=S.played;
+  // TV
+  $('#tNow').innerHTML=nowHTML(false,true);
+  const nx=S.queue[0];
+  $('#tNext').textContent=nx?`Prepárate, mesa ${nx.mesa}: ${nx.titulo}`:'';
+  $('#tQ').innerHTML=hojaHTML('t',6);
+}
+function setMsg(t,err){const m=$('#addMsg');m.textContent=t;m.classList.toggle('err',!!err)}
+
+$('#fAdd').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=$('#tit').value.trim(),a=$('#art').value.trim();if(!t)return;
+  if(pend(mesa)>=MAXPEND)return setMsg('Ya tienen 5 canciones esperando.',true);
+  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+  const dup=[S.now,...S.queue].some(x=>x&&norm(x.titulo)===norm(t));
+  const song=mk(S,mesa,t,a||'—');insertFair(S,song);
+  if(!S.now)S.now=S.queue.shift();
+  $('#tit').value='';$('#art').value='';
+  save();
+  const i=S.queue.findIndex(x=>x.id===song.id);
+  setMsg(i<0?'¡Listo, te toca ya!':`Anotada en el puesto ${i+1}. Te faltan unos ${espera(i)} min.`+(dup?' Ojo: esa canción ya está en la lista.':''),false);
+});
+$('#mesa').innerHTML=Array.from({length:MESAS},(_,i)=>`<option value="${i+1}">Mesa ${i+1}</option>`).join('');
+$('#mesa').addEventListener('change',e=>{mesa=+e.target.value;setMsg('');try{localStorage.setItem(KEY+'-mesa',mesa)}catch(x){}render()});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id;
+  if(a==='next'){finish(S.now);S.now=S.queue.shift()||null;save()}
+  if(a==='noshow'&&S.now){const n=S.now;n.noShow++;S.now=S.queue.shift()||null;if(n.noShow<2)S.queue.splice(Math.min(3,S.queue.length),0,n);save()}
+  if(a==='del'){S.queue=S.queue.filter(x=>x.id!==id);S.reqs=S.reqs.filter(r=>r.songId!==id);save()}
+  if(a==='adel')openSheet(id);
+  if(a==='ok'||a==='no'){
+    const r=S.reqs.find(x=>x.id===id);S.reqs=S.reqs.filter(x=>x.id!==id);
+    if(a==='ok'&&r){const i=S.queue.findIndex(x=>x.id===r.songId);
+      if(i>=0){const t=Math.max(r.to,minTarget(i));if(t<i){for(let k=t;k<i;k++)S.queue[k].skipped++;const [s]=S.queue.splice(i,1);S.queue.splice(t,0,s);
+        const c=S.cta[r.mesa]||(S.cta[r.mesa]={n:0,total:0});c.n++;c.total+=(i-t)*PRECIO}}}
+    save();
+  }
+});
+function openSheet(id){
+  const i=S.queue.findIndex(x=>x.id===id);if(i<0)return;sheetSong=id;sheetTarget=Math.max(minTarget(i),i-1);
+  $('#sheet').classList.add('on');drawSheet();$('#shUp').focus();
+}
+function drawSheet(){
+  const i=S.queue.findIndex(x=>x.id===sheetSong);if(i<0)return closeSheet();
+  const s=S.queue[i],min=minTarget(i),n=i-sheetTarget;
+  $('#shSong').innerHTML=`<b>${esc(s.titulo)}</b> va en el puesto ${i+1}`;
+  $('#shPos').textContent=sheetTarget+1;
+  $('#shSkip').textContent=`Te saltas ${n} canci${n===1?'ón':'ones'} · ${pesos(PRECIO)} cada una`;
+  $('#shPrice').textContent=pesos(n*PRECIO);
+  $('#shRule').textContent=`Lo más arriba que puedes llegar es el puesto ${min+1}: las ${LOCK} que siguen ya están avisadas y a ninguna canción la pueden saltar más de ${MAXSKIP} veces. Se carga a la cuenta de tu mesa cuando el DJ lo apruebe.`;
+  $('#shUp').disabled=sheetTarget<=min;$('#shDn').disabled=sheetTarget>=i-1;
+}
+function closeSheet(){$('#sheet').classList.remove('on');sheetSong=null}
+$('#shUp').addEventListener('click',()=>{sheetTarget--;drawSheet()});
+$('#shDn').addEventListener('click',()=>{sheetTarget++;drawSheet()});
+$('#shNo').addEventListener('click',closeSheet);
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('#shYes').addEventListener('click',()=>{
+  const i=S.queue.findIndex(x=>x.id===sheetSong);if(i<0)return closeSheet();
+  S.reqs.push({id:S.seq++,songId:sheetSong,mesa:S.queue[i].mesa,from:i,to:sheetTarget,price:(i-sheetTarget)*PRECIO});
+  closeSheet();save();setMsg('Listo, se lo pasamos al DJ. Cuando lo apruebe, tu canción sube.');
+});
+let armed=false;
+$('#bReset').addEventListener('click',e=>{
+  if(!armed){armed=true;e.target.textContent='¿Seguro? Toca otra vez y se borra todo';setTimeout(()=>{armed=false;e.target.textContent='Empezar noche nueva'},4000);return}
+  armed=false;e.target.textContent='Empezar noche nueva';S={now:null,queue:[],played:0,done:[],reqs:[],cta:{},seq:1};save();
+});
+
+// QR ilustrativo (no se escanea)
+{let g='';const f=(x,y)=>{g+=`<rect x="${x}" y="${y}" width="1" height="1"/>`};
+ const fd=(ox,oy)=>{for(let y=0;y<7;y++)for(let x=0;x<7;x++){if(x===0||x===6||y===0||y===6||(x>1&&x<5&&y>1&&y<5))f(ox+x,oy+y)}};
+ fd(0,0);fd(14,0);fd(0,14);let r=7;
+ for(let y=0;y<21;y++)for(let x=0;x<21;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;r=(r*1103515245+12345)&0x7fffffff;if(r%3===0)f(x,y)}
+ $('#qrg').innerHTML=g;}
+
+window.addEventListener('hashchange',render);
+window.addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+load();
+try{mesa=+(localStorage.getItem(KEY+'-mesa')||5)}catch(e){mesa=5}
+$('#mesa').value=mesa;
+render();
+}
+</script>
+</body>
+</html>
